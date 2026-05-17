@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# ============================================================
+# pre-commit 钩子
+# 检查 JS 文件中是否包含 console.log 或 debugger 语句
+# 如果发现，则阻止提交
+# ============================================================
+
+set -euo pipefail
+
+ERRORS=""
+
+# 获取暂存区中的 JS 文件
+JS_FILES=$(git diff --cached --name-only --diff-filter=ACM -- '*.js' 2>/dev/null || true)
+
+if [[ -z "$JS_FILES" ]]; then
+    exit 0
+fi
+
+for file in $JS_FILES; do
+    # 检查文件是否存在（可能已被删除）
+    if [[ ! -f "$file" ]]; then
+        continue
+    fi
+
+    # 检查 console.log
+    if grep -n "console\.log" "$file" 2>/dev/null; then
+        ERRORS="${ERRORS}  - $file 中发现 console.log\n"
+    fi
+
+    # 检查 debugger
+    if grep -n "^\s*debugger" "$file" 2>/dev/null; then
+        ERRORS="${ERRORS}  - $file 中发现 debugger 语句\n"
+    fi
+done
+
+if [[ -n "$ERRORS" ]]; then
+    echo ""
+    echo "============================================================"
+    echo "  pre-commit 钩子: 提交被拒绝!"
+    echo "============================================================"
+    echo ""
+    echo "  发现以下问题:"
+    echo ""
+    echo -e "$ERRORS"
+    echo "  请移除 console.log 和 debugger 语句后再提交。"
+    echo ""
+    echo "  提示: 使用 --no-verify 可以临时跳过此检查"
+    echo "        git commit --no-verify -m '你的提交信息'"
+    echo ""
+    echo "============================================================"
+    exit 1
+fi
+
+exit 0

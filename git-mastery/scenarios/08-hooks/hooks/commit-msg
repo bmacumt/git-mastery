@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# ============================================================
+# commit-msg 钩子
+# 验证提交信息是否符合 Conventional Commits 规范
+# 格式: type(scope): description
+# ============================================================
+
+set -euo pipefail
+
+MSG_FILE="$1"
+MSG=$(cat "$MSG_FILE" | sed '/^#/d' | head -1)
+
+# Conventional Commits 规范的正则表达式
+# 支持的类型: feat, fix, docs, style, refactor, test, chore, perf, ci, build, revert
+# scope 是可选的
+# 描述部分长度 1-100 字符
+PATTERN="^(feat|fix|docs|style|refactor|test|chore|perf|ci|build|revert)(\(.+\))?: .{1,100}"
+
+# 允许空提交信息（合并提交等）
+if [[ -z "$MSG" ]]; then
+    exit 0
+fi
+
+# 允许 Merge 开头的提交信息
+if echo "$MSG" | grep -qE "^Merge "; then
+    exit 0
+fi
+
+# 允许 Revert 开头的提交信息
+if echo "$MSG" | grep -qE "^Revert "; then
+    exit 0
+fi
+
+# 验证格式
+if ! echo "$MSG" | grep -qE "$PATTERN"; then
+    echo ""
+    echo "============================================================"
+    echo "  commit-msg 钩子: 提交被拒绝!"
+    echo "============================================================"
+    echo ""
+    echo "  提交信息不符合 Conventional Commits 规范"
+    echo ""
+    echo "  你的提交信息: $MSG"
+    echo ""
+    echo "  正确格式: type(scope): description"
+    echo ""
+    echo "  支持的类型:"
+    echo "    feat     新功能"
+    echo "    fix      修复 Bug"
+    echo "    docs     文档变更"
+    echo "    style    代码格式（不影响逻辑）"
+    echo "    refactor 重构"
+    echo "    test     测试相关"
+    echo "    chore    构建/工具变更"
+    echo "    perf     性能优化"
+    echo "    ci       CI/CD 配置"
+    echo "    build    构建系统"
+    echo "    revert   回退提交"
+    echo ""
+    echo "  示例:"
+    echo "    feat(auth): 添加用户登录功能"
+    echo "    fix: 修复任务列表排序问题"
+    echo "    docs(api): 更新 API 文档"
+    echo ""
+    echo "  提示: 使用 --no-verify 可以临时跳过此检查"
+    echo "============================================================"
+    exit 1
+fi
+
+exit 0
